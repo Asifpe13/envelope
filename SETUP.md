@@ -6,6 +6,7 @@ Hebrew RTL PWA for tracking wedding/event gift envelopes, with **shared Supabase
 
 1. **Authentication → Providers → Anonymous → Enable**
 2. SQL Editor → paste the **entire** [`supabase/schema.sql`](./supabase/schema.sql) → **Run**
+3. If **editing** an envelope fails: run [`supabase/fix-edit-envelopes.sql`](./supabase/fix-edit-envelopes.sql) (adds missing `updated_at`)
 
 The script creates `spaces` / `space_members`, upgrades `envelopes`, and enforces RLS so only signed-in members of a notebook can read/write it (anonymous device sessions, no email).
 

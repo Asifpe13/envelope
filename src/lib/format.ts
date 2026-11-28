@@ -1,4 +1,4 @@
-import type { Envelope, PartySizeType } from './types'
+import { eventTypeLabel, type Envelope, type PartySizeType } from './types'
 
 export function formatIls(amount: number): string {
   const rounded = Math.round(amount)
@@ -42,42 +42,102 @@ export function downloadText(filename: string, content: string, mime: string) {
   URL.revokeObjectURL(url)
 }
 
+function reportRows(rows: Envelope[]) {
+  return rows.map((r) => ({
+    event: eventTypeLabel(r.event_type),
+    host: r.host_name,
+    date: r.event_date ?? '',
+    attended: r.attended ? 'כן' : 'לא',
+    party: partyLabel(r.attended, r.party_size_type, r.party_count),
+    given: Number(r.amount_given) || 0,
+    received: r.amount_received == null ? '' : Number(r.amount_received),
+    notes: r.notes ?? '',
+    created: r.created_at,
+  }))
+}
+
 export function envelopesToCsv(rows: Envelope[]): string {
   const header = [
-    'id',
-    'event_type',
-    'host_name',
-    'event_date',
-    'attended',
-    'party_size_type',
-    'party_count',
-    'amount_given',
-    'amount_received',
-    'notes',
-    'created_at',
+    'סוג אירוע',
+    'מארחים',
+    'תאריך',
+    'הגעה',
+    'הרכב',
+    'סכום שניתן',
+    'סכום שהתקבל',
+    'הערות',
+    'נוצר ב',
   ]
   const escape = (v: unknown) => {
     const s = v == null ? '' : String(v)
     return `"${s.replace(/"/g, '""')}"`
   }
-  const lines = rows.map((r) =>
-    [
-      r.id,
-      r.event_type,
-      r.host_name,
-      r.event_date ?? '',
-      r.attended,
-      r.party_size_type,
-      r.party_count,
-      r.amount_given,
-      r.amount_received ?? '',
-      r.notes ?? '',
-      r.created_at,
-    ]
+  const lines = reportRows(rows).map((r) =>
+    [r.event, r.host, r.date, r.attended, r.party, r.given, r.received, r.notes, r.created]
       .map(escape)
       .join(','),
   )
   return '\uFEFF' + [header.join(','), ...lines].join('\n')
+}
+
+function xmlEscape(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+/** Excel-friendly SpreadsheetML (.xls) — opens in Excel / Google Sheets with Hebrew headers. */
+export function envelopesToExcelXml(rows: Envelope[]): string {
+  const header = [
+    'סוג אירוע',
+    'מארחים',
+    'תאריך',
+    'הגעה',
+    'הרכב',
+    'סכום שניתן',
+    'סכום שהתקבל',
+    'הערות',
+    'נוצר ב',
+  ]
+  const data = reportRows(rows)
+  const headerCells = header
+    .map((h) => `<Cell><Data ss:Type="String">${xmlEscape(h)}</Data></Cell>`)
+    .join('')
+  const body = data
+    .map((r) => {
+      const cells = [
+        ['String', r.event],
+        ['String', r.host],
+        ['String', r.date],
+        ['String', r.attended],
+        ['String', r.party],
+        ['Number', r.given],
+        r.received === '' ? ['String', ''] : ['Number', r.received],
+        ['String', r.notes],
+        ['String', r.created],
+      ]
+        .map(
+          ([type, value]) =>
+            `<Cell><Data ss:Type="${type}">${xmlEscape(value)}</Data></Cell>`,
+        )
+        .join('')
+      return `<Row>${cells}</Row>`
+    })
+    .join('')
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Worksheet ss:Name="מעטפות">
+  <Table>
+   <Row>${headerCells}</Row>
+   ${body}
+  </Table>
+ </Worksheet>
+</Workbook>`
 }
 
 export function groupByHost(rows: Envelope[]) {

@@ -52,15 +52,24 @@ ALTER TABLE public.envelopes
   ADD COLUMN IF NOT EXISTS amount_given numeric DEFAULT 0,
   ADD COLUMN IF NOT EXISTS amount_received numeric,
   ADD COLUMN IF NOT EXISTS notes text,
-  ADD COLUMN IF NOT EXISTS created_at timestamptz DEFAULT now();
+  ADD COLUMN IF NOT EXISTS created_at timestamptz DEFAULT now(),
+  ADD COLUMN IF NOT EXISTS updated_at timestamptz DEFAULT now();
+
+UPDATE public.envelopes
+SET updated_at = COALESCE(created_at, now())
+WHERE updated_at IS NULL;
+
+ALTER TABLE public.envelopes
+  ALTER COLUMN updated_at SET DEFAULT now();
 
 -- Drop legacy columns that are not part of the app schema
+-- Keep updated_at — an UPDATE trigger depends on it (edit fails without it).
 DO $$
 DECLARE
   keep text[] := ARRAY[
     'id', 'space_code', 'event_type', 'host_name', 'event_date',
     'attended', 'party_size_type', 'party_count',
-    'amount_given', 'amount_received', 'notes', 'created_at'
+    'amount_given', 'amount_received', 'notes', 'created_at', 'updated_at'
   ];
   r record;
 BEGIN
@@ -77,6 +86,28 @@ BEGIN
     );
   END LOOP;
 END $$;
+
+CREATE OR REPLACE FUNCTION public.envelope_set_updated_at()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  NEW.updated_at := now();
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS envelopes_set_updated_at ON public.envelopes;
+DROP TRIGGER IF EXISTS handle_updated_at ON public.envelopes;
+DROP TRIGGER IF EXISTS set_updated_at ON public.envelopes;
+DROP TRIGGER IF EXISTS set_envelopes_updated_at ON public.envelopes;
+DROP TRIGGER IF EXISTS update_envelopes_updated_at ON public.envelopes;
+DROP TRIGGER IF EXISTS on_envelopes_updated ON public.envelopes;
+
+CREATE TRIGGER envelopes_set_updated_at
+  BEFORE UPDATE ON public.envelopes
+  FOR EACH ROW
+  EXECUTE PROCEDURE public.envelope_set_updated_at();
 
 -- Backfill defaults only for rows that already have a valid space in spaces
 UPDATE public.envelopes e

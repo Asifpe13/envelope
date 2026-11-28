@@ -41,6 +41,14 @@ export function formatSyncError(err: unknown): string {
     return 'מפתח השרת לא תקין. בדקו ב־Vercel את משתני הסביבה של כתובת ומפתח Supabase.'
   }
 
+  if (lower.includes('updated_at') || lower.includes('42703')) {
+    return 'עריכה נחסמה במסד הנתונים. ב־Supabase SQL Editor הריצו את הקובץ supabase/fix-edit-envelopes.sql ואז נסו שוב.'
+  }
+
+  if (lower.includes('pgrst116') || lower.includes('coerce the result')) {
+    return 'לא נמצאה המעטפה לעדכון. רעננו את הרשימה ונסו שוב.'
+  }
+
   // Keep raw English only as last resort, prefixed so RTL readers know it's a technical detail
   if (/^[A-Za-z0-9]/.test(raw.trim())) {
     return `שגיאה מהשרת: ${raw}`

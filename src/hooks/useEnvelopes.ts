@@ -274,8 +274,15 @@ export function useEnvelopes(spaceCode: string | null, cloudSync = true) {
         .eq('id', id)
         .eq('space_code', spaceCode)
         .select('*')
-        .single()
+        .maybeSingle()
       if (qErr) throw new Error(formatSyncError(qErr))
+      if (!data) {
+        throw new Error(
+          formatSyncError({
+            message: 'PGRST116: Cannot coerce the result to a single JSON object',
+          }),
+        )
+      }
       const row = normalizeRow(data as Record<string, unknown>)
       patchLocal(
         (prev) => prev.map((e) => (e.id === row.id ? row : e)),

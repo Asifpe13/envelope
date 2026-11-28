@@ -1,6 +1,12 @@
-import { Download, LogOut, Pencil, Plus, Share2, Wallet } from 'lucide-react'
+import { Download, FileSpreadsheet, LogOut, Pencil, Plus, Share2, Wallet } from 'lucide-react'
 import { SyncBadge } from '../components/SyncBadge'
-import { downloadText, envelopesToCsv, formatIls, formatNet } from '../lib/format'
+import {
+  downloadText,
+  envelopesToCsv,
+  envelopesToExcelXml,
+  formatIls,
+  formatNet,
+} from '../lib/format'
 import { formatSpaceCode } from '../lib/spaceCode'
 import type { Envelope, SyncStatus } from '../lib/types'
 
@@ -46,6 +52,15 @@ export function Home({
       `envelope-backup-${stamp}.csv`,
       envelopesToCsv(envelopes),
       'text/csv;charset=utf-8',
+    )
+  }
+
+  function exportExcel() {
+    const stamp = new Date().toISOString().slice(0, 10)
+    downloadText(
+      `דוח-מעטפות-${stamp}.xls`,
+      envelopesToExcelXml(envelopes),
+      'application/vnd.ms-excel;charset=utf-8',
     )
   }
 
@@ -143,6 +158,14 @@ export function Home({
           <span className="font-display text-xs font-medium tracking-wider text-forest/45" dir="ltr">
             {formatSpaceCode(spaceCode)}
           </span>
+        </button>
+        <button
+          type="button"
+          onClick={exportExcel}
+          className="flex w-full items-center justify-center gap-2 rounded-2xl border border-forest/10 bg-white/50 py-3 text-sm font-semibold text-forest transition active:scale-[0.98]"
+        >
+          <FileSpreadsheet size={16} />
+          ייצוא דוח לאקסל
         </button>
         <button
           type="button"
