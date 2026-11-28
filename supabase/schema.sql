@@ -122,7 +122,7 @@ UPDATE public.envelopes SET created_at = now() WHERE created_at IS NULL;
 
 -- Register existing notebook codes before adding FK
 INSERT INTO public.spaces (code, created_by)
-SELECT DISTINCT e.space_code, NULL
+SELECT DISTINCT e.space_code, NULL::uuid
 FROM public.envelopes e
 WHERE e.space_code IS NOT NULL
   AND e.space_code <> ''

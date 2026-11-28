@@ -1,4 +1,6 @@
 -- ============================================================
+-- מספיק לקובץ הזה בלבד לתיקון עריכה / This short file alone is
+-- enough for the edit fix — do not re-run full schema.sql.
 -- Fix: editing envelopes fails with:
 --   record "new" has no field "updated_at"
 -- Cause: an UPDATE trigger expects updated_at, but the column
